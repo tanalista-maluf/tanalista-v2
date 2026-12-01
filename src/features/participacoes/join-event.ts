@@ -6,6 +6,7 @@ import { releaseCouponUse, releaseStaleCouponUses } from '@/lib/refunds'
 import type { Database } from '@/types/database'
 import { checkTeamForJoin } from '@/features/eventos/teams'
 import { notifyOrganizerNewParticipant } from '@/features/eventos/actions'
+import { requireOnboardingComplete } from '@/features/auth/onboarding'
 import { getOpenPayment, OPEN_PAYMENT_ERROR } from './card-payment'
 
 // Regra de inscrição em evento, sem nada de transporte: é chamada pela server
@@ -47,6 +48,9 @@ export async function joinEvent(
   params: { eventId: string; method: JoinMethod; teamId?: string; couponCode?: string }
 ): Promise<JoinEventResult> {
   const { eventId, method, teamId, couponCode } = params
+
+  const onboardingError = await requireOnboardingComplete(userId)
+  if (onboardingError) return { error: onboardingError }
 
   // Buscar evento
   const { data: event } = await supabase

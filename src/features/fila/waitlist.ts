@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { calculateFees } from '@/lib/mercadopago'
 import { releaseCouponUse } from '@/lib/refunds'
 import { canJoinPrivateEvent, type JoinMethod } from '@/features/participacoes/join-event'
+import { requireOnboardingComplete } from '@/features/auth/onboarding'
 import type { Database } from '@/types/database'
 
 // Regras da fila de espera, sem nada de transporte: são chamadas pelas server
@@ -21,6 +22,9 @@ export async function joinWaitlist(
   eventId: string,
   teamId?: string
 ): Promise<JoinWaitlistResult> {
+  const onboardingError = await requireOnboardingComplete(userId)
+  if (onboardingError) return { error: onboardingError }
+
   const { data: event } = await supabase
     .from('events')
     .select('status, organizer_id, visibility')

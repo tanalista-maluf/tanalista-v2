@@ -43,3 +43,22 @@ export async function completeOnboarding(userId: string, input: unknown): Promis
 
   return { success: true }
 }
+
+// Trava de servidor para qualquer ação que exija cadastro completo (inscrever,
+// entrar na fila, pedir entrada em evento privado). A única outra barreira era
+// o redirect pra /onboarding em (app)/home/page.tsx — só a página, não a ação:
+// chamando a server action direto (ou pela API do app, que não passa por
+// nenhuma página do site) dava pra se inscrever sem username/cidade/telefone.
+export async function requireOnboardingComplete(userId: string): Promise<string | null> {
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from('profiles')
+    .select('onboarding_completed')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (!data?.onboarding_completed) {
+    return 'Complete seu cadastro antes de se inscrever em eventos.'
+  }
+  return null
+}

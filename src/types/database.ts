@@ -535,7 +535,7 @@ export type Database = {
           group_id: string | null
           id: string
           invite_token: string | null
-          min_check_at: string
+          min_check_at: string | null
           min_participants: number
           mp_access_token: string | null
           notify_group_on_create: boolean
@@ -578,7 +578,7 @@ export type Database = {
           group_id?: string | null
           id?: string
           invite_token?: string | null
-          min_check_at: string
+          min_check_at: string | null
           min_participants: number
           mp_access_token?: string | null
           notify_group_on_create?: boolean
@@ -621,7 +621,7 @@ export type Database = {
           group_id?: string | null
           id?: string
           invite_token?: string | null
-          min_check_at?: string
+          min_check_at?: string | null
           min_participants?: number
           mp_access_token?: string | null
           notify_group_on_create?: boolean

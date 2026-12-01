@@ -102,7 +102,7 @@ export interface Event {
   starts_at: string
   ends_at: string | null
   registration_deadline: string | null
-  min_check_at: string        // T-12h, ou mais perto do início se o evento já nasceu nessa janela (min-check.ts)
+  min_check_at: string | null // T-12h; nulo = criado com <24h para o início, sem conferência automática (min-check.ts)
   organizer_exempt: boolean   // organizador isento de pagamento (Adendo 02)
   mp_access_token: string | null
   created_at: string

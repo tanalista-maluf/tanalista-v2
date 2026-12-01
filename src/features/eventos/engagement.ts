@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isPhotoUploadEnabled } from '@/features/galeria/photos'
 import { getEventPolls } from '@/features/mural/queries-polls'
+import { requireOnboardingComplete } from '@/features/auth/onboarding'
 import type { Database } from '@/types/database'
 
 // O que as pessoas fazem em torno de um evento além de se inscrever: mural,
@@ -126,6 +127,9 @@ export async function submitReport(
 // ── Pedido de entrada em evento privado ──────────────────────────────────────
 
 export async function requestEventJoin(userId: string, eventId: string): Promise<Result> {
+  const onboardingError = await requireOnboardingComplete(userId)
+  if (onboardingError) return { error: onboardingError }
+
   const admin = createAdminClient()
   const { error } = await admin
     .from('event_join_requests')
