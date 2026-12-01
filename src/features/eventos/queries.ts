@@ -14,7 +14,7 @@ const EVENT_COLUMNS = `
   cancel_before_hours, custom_rules, rules_confirmation_required, recurrence_rule, parent_event_id,
   recurrence_index, payout_claimed_at, created_at, updated_at,
   notify_group_on_create, notify_organizer_on_signup,
-  post_signup_message_enabled, post_signup_message, post_signup_message_image_url
+  post_signup_message_enabled, post_signup_message, post_signup_message_image_url, is_test
 `
 
 export type EventWithMeta = EventRow & {
@@ -50,6 +50,9 @@ export async function getEvents(opts: {
       profiles!events_organizer_id_fkey(full_name)
     `)
     .in('status', opts.status ?? ['OPEN', 'CONFIRMED', 'PENDING'])
+    // Eventos técnicos/de teste da plataforma nunca aparecem aqui — só pelo
+    // painel /admin/eventos, que lê direto com o client do service_role.
+    .eq('is_test', false)
     .order('starts_at', { ascending: true })
     .order('id', { ascending: false })
     .limit(PAGE_SIZE + 1)

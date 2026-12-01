@@ -68,6 +68,10 @@ export const eventSchema = z.object({
   // de marcar "Li e concordo" antes do botão de inscrição ativar.
   custom_rules: z.string().max(8000, 'Máximo 8.000 caracteres').optional().or(z.literal('')),
   rules_confirmation_required: z.boolean().optional(),
+  // Evento técnico/de teste do admin (/admin/eventos/novo). createEventAction
+  // só honra isto de verdade se quem chamou estiver em ADMIN_EMAILS — vindo
+  // de qualquer outro lugar, o campo é ignorado.
+  is_test: z.boolean().optional(),
 }).superRefine((d, ctx) => {
   const starts = new Date(d.starts_at)
   const deadline = d.registration_deadline ? new Date(d.registration_deadline) : null

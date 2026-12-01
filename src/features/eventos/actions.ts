@@ -18,6 +18,10 @@ import { canEditEvent } from './permissions'
 import { canCreateGroupEvents } from '@/features/grupos/roles'
 import { fromLocalInput } from '@/lib/timezone'
 
+// Mesma lista de src/features/cupons/actions.ts, src/features/saques/actions.ts
+// etc. — quem pode marcar um evento como técnico/de teste (is_test).
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim()).filter(Boolean)
+
 // Preço em string "R$ xx,xx" → centavos
 // Datas do formulário do site chegam sem fuso ("2026-11-08T07:30"): são
 // horário de Brasília. Sem isto, o banco as gravava como UTC.
@@ -399,6 +403,14 @@ export async function createEventAction(input: EventSchema) {
     .single()
 
   if (error || !event) return { error: 'Erro ao criar evento.' }
+
+  // is_test: authenticated não tem GRANT de escrita nessa coluna (migration
+  // 20261201000002), então o insert acima nunca a envolve. Só o admin, pelo
+  // client do service_role, marca o evento como técnico — qualquer outra
+  // origem que mande is_test: true é ignorada aqui.
+  if (data.is_test && ADMIN_EMAILS.includes(user.email ?? '')) {
+    await createAdminClient().from('events').update({ is_test: true }).eq('id', event.id)
+  }
 
   await replaceEventTeams(event.id, data)
 

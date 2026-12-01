@@ -105,6 +105,7 @@ export interface Event {
   min_check_at: string | null // T-12h; nulo = criado com <24h para o início, sem conferência automática (min-check.ts)
   organizer_exempt: boolean   // organizador isento de pagamento (Adendo 02)
   mp_access_token: string | null
+  is_test: boolean            // evento técnico/de teste do admin — nunca aparece em getEvents()
   created_at: string
   updated_at: string
 }

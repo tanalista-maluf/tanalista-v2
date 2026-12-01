@@ -3,6 +3,8 @@ import { formatPrice } from '@/utils/format'
 import { getBRDateShortYear2 } from '@/utils/datetime'
 import { Constants } from '@/types/database'
 import { PurgeCancelledButton } from '@/features/admin/components/PurgeCancelledButton'
+import Link from 'next/link'
+import { Plus } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +35,7 @@ export default async function AdminEventosPage({
   let query = admin
     .from('events')
     .select(
-      'id, title, status, starts_at, price, confirmed_count, capacity, city, organizer_id, profiles!events_organizer_id_fkey(full_name, username)',
+      'id, title, status, starts_at, price, confirmed_count, capacity, city, organizer_id, is_test, profiles!events_organizer_id_fkey(full_name, username)',
       { count: 'exact' }
     )
     .order('created_at', { ascending: false })
@@ -54,6 +56,13 @@ export default async function AdminEventosPage({
           <p className="text-sm text-white/40 mt-0.5">{count?.toLocaleString('pt-BR') ?? 0} no total</p>
         </div>
         <PurgeCancelledButton />
+        <Link
+          href="/admin/eventos/novo"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary/10 text-primary border border-primary/20 text-sm font-medium hover:bg-primary/20 transition-colors"
+        >
+          <Plus className="size-4" />
+          Evento técnico
+        </Link>
         <form method="get" className="flex gap-2">
           <input
             name="q"
@@ -95,9 +104,16 @@ export default async function AdminEventosPage({
               return (
                 <tr key={ev.id} className="hover:bg-white/[0.03] transition-colors">
                   <td className="px-4 py-3">
-                    <a href={`/eventos/${ev.id}`} className="text-white font-medium hover:text-primary transition-colors truncate block max-w-[200px]">
-                      {ev.title}
-                    </a>
+                    <div className="flex items-center gap-1.5">
+                      <a href={`/eventos/${ev.id}`} className="text-white font-medium hover:text-primary transition-colors truncate block max-w-[200px]">
+                        {ev.title}
+                      </a>
+                      {ev.is_test && (
+                        <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-yellow-400/10 text-yellow-400">
+                          Teste
+                        </span>
+                      )}
+                    </div>
                     <p className="text-white/30 text-xs mt-0.5">{ev.city}</p>
                   </td>
                   <td className="px-4 py-3 text-white/50 text-xs">
