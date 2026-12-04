@@ -1,14 +1,20 @@
 type Participant = { status: string; team_id: string | null; profile: { full_name: string | null } | null }
 type Team = { id: string; name: string }
 
+// Primeiro nome + sobrenome (último nome), sem os do meio — mantém a lista
+// de confirmados curta e ainda assim identifica quem é quem
+function shortName(full: string) {
+  const parts = full.trim().split(/\s+/)
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0]
+}
+
 function buildParticipantsListText(participants: Participant[], teams: Team[]) {
-  const firstName = (full: string) => full.split(' ')[0]
   const byTeam = new Map<string, string[]>()
   const noTeam: string[] = []
 
   for (const p of participants) {
     if (p.status !== 'CONFIRMED') continue
-    const n = firstName(p.profile?.full_name ?? '?')
+    const n = shortName(p.profile?.full_name ?? '?')
     if (p.team_id) {
       if (!byTeam.has(p.team_id)) byTeam.set(p.team_id, [])
       byTeam.get(p.team_id)!.push(n)
@@ -34,7 +40,7 @@ function buildParticipantsListText(participants: Participant[], teams: Team[]) {
 // Mesmo formato de mensagem de convite usado na página pública do evento no
 // site (src/features/eventos/invite-message.ts): mantenha as duas em sincronia.
 export function buildInviteMessage(
-  event: { title: string; city: string; starts_at: string },
+  event: { title: string; address: string; city: string; starts_at: string },
   participants: Participant[],
   teams: Team[],
   shareUrl: string,
@@ -45,6 +51,8 @@ export function buildInviteMessage(
     .toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'long' })
     .replace('.', '')
   const timeLabel = startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  // Mesmo formato de URL usado em "Como chegar" na tela do evento (events/[id].tsx)
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.address}, ${event.city}`)}`
   return [
     `Quem já confirmou no "${event.title}":`,
     '',
@@ -54,5 +62,6 @@ export function buildInviteMessage(
     `🕒 ${timeLabel}`,
     `📍 ${event.city}`,
     `👉 Inscreva-se: ${shareUrl}`,
+    `🗺️ Como chegar: ${mapsUrl}`,
   ].join('\n')
 }

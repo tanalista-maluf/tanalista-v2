@@ -3,19 +3,26 @@ import { ptBR } from 'date-fns/locale'
 
 type InviteEvent = {
   title: string
+  address: string
   city: string
   starts_at: string
   confirmed_all: Array<{ name: string; teamId: string | null }>
   teams: Array<{ id: string; name: string }>
 }
 
+// Primeiro nome + sobrenome (último nome), sem os do meio — mantém a lista
+// de confirmados curta e ainda assim identifica quem é quem
+function shortName(full: string) {
+  const parts = full.trim().split(/\s+/)
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0]
+}
+
 export function buildParticipantsListText(event: Pick<InviteEvent, 'confirmed_all' | 'teams'>) {
-  const firstName = (full: string) => full.split(' ')[0]
   const byTeam = new Map<string, string[]>()
   const noTeam: string[] = []
 
   for (const p of event.confirmed_all) {
-    const n = firstName(p.name)
+    const n = shortName(p.name)
     if (p.teamId) {
       if (!byTeam.has(p.teamId)) byTeam.set(p.teamId, [])
       byTeam.get(p.teamId)!.push(n)
@@ -43,6 +50,8 @@ export function buildInviteMessage(event: InviteEvent, shareUrl: string) {
   const startsAt = new Date(event.starts_at)
   const dayLabel = dateFnsFormat(startsAt, "EEE, dd 'de' MMMM", { locale: ptBR })
   const timeLabel = dateFnsFormat(startsAt, 'HH:mm', { locale: ptBR })
+  // Mesmo formato de URL do mapa embutido no site (EventLocationMap.tsx)
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.address}, ${event.city}`)}`
   return [
     `Quem já confirmou no "${event.title}":`,
     '',
@@ -52,5 +61,6 @@ export function buildInviteMessage(event: InviteEvent, shareUrl: string) {
     `🕒 ${timeLabel}`,
     `📍 ${event.city}`,
     `👉 Inscreva-se: ${shareUrl}`,
+    `🗺️ Como chegar: ${mapsUrl}`,
   ].join('\n')
 }
