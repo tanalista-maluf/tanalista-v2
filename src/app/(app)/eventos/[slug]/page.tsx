@@ -96,6 +96,7 @@ export default async function EventDetailPage({
   const shareUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://tanalista.app'}/e/${eventSlug}`
   const inviteMessage = buildInviteMessage({
     title: event.title,
+    address: event.address,
     city: event.city,
     starts_at: event.starts_at,
     confirmed_all: participants
