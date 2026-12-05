@@ -67,7 +67,7 @@ export function buildInviteMessage(
     '',
     `📅 ${dayLabel}`,
     `🕒 ${timeLabel}`,
-    `📍 ${event.city}`,
+    `📍 ${event.address} - ${event.city}`,
     `👉 Inscreva-se: ${shareUrl}`,
     `🗺️ Como chegar: ${mapsUrl}`,
   ].join('\n')
