@@ -5,6 +5,7 @@ import { calculateFees } from '@/lib/mercadopago'
 import { releaseCouponUse } from '@/lib/refunds'
 import { canJoinPrivateEvent, type JoinMethod } from '@/features/participacoes/join-event'
 import { requireOnboardingComplete } from '@/features/auth/onboarding'
+import { autoJoinEventGroup } from '@/features/grupos/membership'
 import type { Database } from '@/types/database'
 
 // Regras da fila de espera, sem nada de transporte: são chamadas pelas server
@@ -184,6 +185,7 @@ export async function confirmWaitlistSpot(
   if (isExempt || event.price === 0) {
     await saveParticipation('CONFIRMED')
     await admin.from('waitlist_entries').update({ status: 'CONFIRMED' }).eq('id', entry.id)
+    await autoJoinEventGroup(admin, eventId, userId)
     const { notifyOrganizerNewParticipant } = await import('@/features/eventos/actions')
     await notifyOrganizerNewParticipant(eventId, userId)
     revalidatePath(`/eventos/${eventId}`)
@@ -229,6 +231,7 @@ export async function confirmWaitlistSpot(
       })
     }
 
+    await autoJoinEventGroup(admin, eventId, userId)
     const { notifyOrganizerNewParticipant } = await import('@/features/eventos/actions')
     await notifyOrganizerNewParticipant(eventId, userId)
     revalidatePath(`/eventos/${eventId}`)

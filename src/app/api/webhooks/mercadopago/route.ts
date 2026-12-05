@@ -6,6 +6,7 @@ import { sendParticipationConfirmed } from '@/lib/emails'
 import type { Json } from '@/types/database'
 import { releaseCouponUse } from '@/lib/refunds'
 import { confirmWalletDeposit } from '@/features/carteira/wallet'
+import { autoJoinEventGroup } from '@/features/grupos/membership'
 
 // Desativar body parser automático (precisamos do rawBody para HMAC)
 export const runtime = 'nodejs'
@@ -195,6 +196,7 @@ async function handlePaymentEvent(mpPaymentId: string | undefined, admin: Return
       }
 
       if (ev) {
+        await autoJoinEventGroup(admin, ev.id, updatedParticipation.user_id)
         const { notifyOrganizerNewParticipant } = await import('@/features/eventos/actions')
         await notifyOrganizerNewParticipant(ev.id, updatedParticipation.user_id)
       }

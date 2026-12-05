@@ -97,6 +97,18 @@ export async function joinGroup(
   return { success: true }
 }
 
+// Confirmar presença num evento de grupo também inclui automaticamente no
+// grupo (dá pra sair depois, pelo LeaveGroupButton) — assim o histórico de
+// faltas/anotações do grupo (group_member_incidents) alcança todo mundo que já
+// passou por um evento dele, não só quem entrou no grupo por conta própria.
+// Chamada depois que a participação já virou CONFIRMED, em qualquer fluxo
+// (grátis, carteira, PIX/cartão pelo webhook, fila de espera).
+export async function autoJoinEventGroup(admin: SupabaseClient<Database>, eventId: string, userId: string): Promise<void> {
+  const { data: event } = await admin.from('events').select('group_id').eq('id', eventId).maybeSingle()
+  if (!event?.group_id) return
+  await admin.from('group_members').insert({ group_id: event.group_id, user_id: userId, role: 'MEMBER' })
+}
+
 export async function leaveGroup(
   supabase: UserClient,
   userId: string,
