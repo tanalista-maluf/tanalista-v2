@@ -52,20 +52,24 @@ export async function getGroupReputationOverview(groupId: string): Promise<Membe
     admin.from('group_member_contributions').select('member_id').eq('group_id', groupId),
   ])
 
-  return (members ?? []).map((m) => {
-    const profile = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles
-    const incidentCount = (incidents ?? []).filter((i) => i.member_id === m.user_id).length
-    const contributionCount = (contributions ?? []).filter((c) => c.member_id === m.user_id).length
-    return {
-      member_id: m.user_id,
-      full_name: profile?.full_name ?? null,
-      username: profile?.username ?? null,
-      avatar_url: profile?.avatar_url ?? null,
-      incident_count: incidentCount,
-      contribution_count: contributionCount,
-      indicator: indicatorFor(incidentCount, contributionCount),
-    }
-  })
+  return (members ?? [])
+    .map((m) => {
+      const profile = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles
+      const incidentCount = (incidents ?? []).filter((i) => i.member_id === m.user_id).length
+      const contributionCount = (contributions ?? []).filter((c) => c.member_id === m.user_id).length
+      return {
+        member_id: m.user_id,
+        full_name: profile?.full_name ?? null,
+        username: profile?.username ?? null,
+        avatar_url: profile?.avatar_url ?? null,
+        incident_count: incidentCount,
+        contribution_count: contributionCount,
+        indicator: indicatorFor(incidentCount, contributionCount),
+      }
+    })
+    .sort((a, b) =>
+      (a.full_name ?? a.username ?? 'Usuário').localeCompare(b.full_name ?? b.username ?? 'Usuário', 'pt-BR', { sensitivity: 'base' })
+    )
 }
 
 // Indicador de cada membro, pra mostrar junto do nome na lista geral do
