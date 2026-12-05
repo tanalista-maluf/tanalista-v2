@@ -17,6 +17,13 @@ function shortName(full: string) {
   return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0]
 }
 
+// Sem acento e com "+" no lugar de espaço — mesmo endereço, mas sem os
+// %C3%A3/%20 que deixam o link gigante quando a mensagem é compartilhada como texto
+function mapsQuery(text: string) {
+  const ascii = text.normalize('NFD').replace(/[̀-ͯ]/g, '')
+  return encodeURIComponent(ascii).replace(/%20/g, '+').replace(/%2C/g, ',')
+}
+
 export function buildParticipantsListText(event: Pick<InviteEvent, 'confirmed_all' | 'teams'>) {
   const byTeam = new Map<string, string[]>()
   const noTeam: string[] = []
@@ -51,7 +58,7 @@ export function buildInviteMessage(event: InviteEvent, shareUrl: string) {
   const dayLabel = dateFnsFormat(startsAt, "EEE, dd 'de' MMMM", { locale: ptBR })
   const timeLabel = dateFnsFormat(startsAt, 'HH:mm', { locale: ptBR })
   // Mesmo formato de URL do mapa embutido no site (EventLocationMap.tsx)
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.address}, ${event.city}`)}`
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery(`${event.address}, ${event.city}`)}`
   return [
     `Quem já confirmou no "${event.title}":`,
     '',
