@@ -9,7 +9,7 @@ export type GroupVisibility = 'PUBLIC' | 'PRIVATE'
 export type EventStatus =
   | 'DRAFT'
   | 'OPEN'
-  | 'PENDING'      // aguardando mínimo de participantes em T-12h
+  | 'PENDING'      // aguardando mínimo de participantes em T-6h
   | 'CONFIRMED'
   | 'COMPLETED'
   | 'CANCELLED'
@@ -102,7 +102,7 @@ export interface Event {
   starts_at: string
   ends_at: string | null
   registration_deadline: string | null
-  min_check_at: string | null // T-12h; nulo = criado com <24h para o início, sem conferência automática (min-check.ts)
+  min_check_at: string | null // T-6h; nulo = criado com <24h para o início, sem conferência automática (min-check.ts)
   organizer_exempt: boolean   // organizador isento de pagamento (Adendo 02)
   mp_access_token: string | null
   is_test: boolean            // evento técnico/de teste do admin — nunca aparece em getEvents()

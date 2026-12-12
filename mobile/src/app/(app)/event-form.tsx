@@ -534,7 +534,7 @@ export default function EventFormScreen() {
                 />
                 <Text style={styles.detail}>
                   Em branco, as inscrições ficam abertas até o início do evento. Se o mínimo de participantes não for
-                  atingido até 12h antes do início, o evento é cancelado automaticamente e todos são reembolsados.
+                  atingido até 6h antes do início, o evento é cancelado automaticamente e todos são reembolsados.
                 </Text>
               </>
             )}

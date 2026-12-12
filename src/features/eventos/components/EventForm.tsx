@@ -300,7 +300,7 @@ export function EventForm({
           <p className="text-xs text-white/50">Em branco, as inscrições ficam abertas até o início do evento</p>
         </div>
         <div className="rounded-lg bg-yellow-400/5 border border-yellow-400/20 p-3 text-xs text-yellow-400">
-          Se o evento não atingir o número mínimo de participantes até 12h antes do início, ele é cancelado
+          Se o evento não atingir o número mínimo de participantes até 6h antes do início, ele é cancelado
           automaticamente e todos os inscritos são reembolsados.
         </div>
       </section>
