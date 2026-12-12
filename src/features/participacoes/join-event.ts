@@ -61,7 +61,7 @@ export async function joinEvent(
     .single()
 
   if (!event) return { error: 'Evento não encontrado.' }
-  // Confirmado (mínimo atingido em T-12h) não fecha inscrição — só cancelado
+  // Confirmado (mínimo atingido em T-6h) não fecha inscrição — só cancelado
   // ou concluído. Quem decide o fechamento é o prazo de inscrição e a lotação.
   if (['CANCELLED', 'COMPLETED'].includes(event.status)) return { error: 'Inscrições encerradas.' }
   // Sem prazo definido, inscrições ficam abertas até o início do evento

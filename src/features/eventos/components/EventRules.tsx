@@ -34,7 +34,7 @@ export function EventRules({ event }: EventRulesProps) {
         </li>
         <li className="flex items-start gap-2">
           <span className="text-primary mt-0.5">•</span>
-          <span>O evento é confirmado automaticamente 12h antes do início, caso o mínimo de participantes seja atingido.</span>
+          <span>O evento é confirmado automaticamente 6h antes do início, caso o mínimo de participantes seja atingido.</span>
         </li>
         <li className="flex items-start gap-2">
           <span className="text-primary mt-0.5">•</span>

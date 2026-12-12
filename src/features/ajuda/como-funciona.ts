@@ -140,11 +140,11 @@ export const HOW_IT_WORKS: HowItWorksSection[] = [
   {
     id: 'confirmacao-automatica',
     title: 'Confirmação ou cancelamento automático',
-    summary: 'O mínimo de participantes é conferido 12 horas antes.',
+    summary: 'O mínimo de participantes é conferido 6 horas antes.',
     blocks: [
       {
         type: 'p',
-        text: 'Todo evento tem um mínimo de participantes. O TáNaLista confere esse número sozinho, 12 horas antes do início:',
+        text: 'Todo evento tem um mínimo de participantes. O TáNaLista confere esse número sozinho, 6 horas antes do início:',
       },
       {
         type: 'list',
