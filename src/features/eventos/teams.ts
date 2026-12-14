@@ -35,7 +35,10 @@ export async function checkTeamForJoin(eventId: string, teamId: string): Promise
   return null
 }
 
-// Troca de time de quem está confirmado: no máximo 1 troca
+// Troca de time de quem está confirmado: no máximo 1 troca. Escolher o time
+// pela primeira vez (team_id ainda nulo — evento que ganhou times depois de
+// já ter gente inscrita) não conta como troca: só muda de ideia depois de já
+// ter escolhido um.
 export async function changeTeam(
   userId: string,
   participationId: string,
@@ -54,7 +57,8 @@ export async function changeTeam(
   if (participation.status !== 'CONFIRMED') {
     return { error: 'Apenas participantes confirmados podem trocar de time aqui.' }
   }
-  if (participation.team_changes_used >= 1) {
+  const isFirstPick = participation.team_id === null
+  if (!isFirstPick && participation.team_changes_used >= 1) {
     return { error: 'Você já utilizou sua troca de time permitida.' }
   }
   if (participation.team_id === newTeamId) return { error: 'Você já está neste time.' }
@@ -67,7 +71,7 @@ export async function changeTeam(
 
   await admin
     .from('participations')
-    .update({ team_id: newTeamId, team_changes_used: 1 })
+    .update({ team_id: newTeamId, ...(isFirstPick ? {} : { team_changes_used: 1 }) })
     .eq('id', participationId)
 
   revalidatePath(`/eventos/${participation.event_id}`)

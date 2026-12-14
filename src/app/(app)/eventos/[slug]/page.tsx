@@ -30,6 +30,7 @@ import { EventCoupons } from '@/features/cupons/components/EventCoupons'
 import { EventBroadcastForm } from '@/features/eventos/components/EventBroadcastForm'
 import { EventInviteButton } from '@/features/eventos/components/EventInviteButton'
 import { ChangeTeamButton } from '@/features/eventos/components/ChangeTeamButton'
+import { CreateEventTeamsForm } from '@/features/eventos/components/CreateEventTeamsForm'
 import { EventGallery } from '@/features/galeria/components/EventGallery'
 import { getEventPhotos, getEventStorageUsage } from '@/features/galeria/queries'
 import { WaitlistManagement } from '@/features/fila/components/WaitlistManagement'
@@ -632,6 +633,9 @@ export default async function EventDetailPage({
 
         <TabsContent value="participantes" className="pt-3 space-y-3">
           {event.is_organizer && <EventBroadcastForm eventId={id} />}
+          {event.is_organizer && teams.length === 0 && !['CANCELLED', 'COMPLETED'].includes(event.status) && (
+            <CreateEventTeamsForm eventId={id} />
+          )}
           <p className="text-[11px] text-white/30 font-medium">
             {event.confirmed_count} confirmados · {event.waitlist_count} na fila
           </p>
@@ -677,7 +681,7 @@ export default async function EventDetailPage({
 
         {isConfirmedParticipant && (
           <TabsContent value="ingresso" className="pt-4 space-y-4">
-            {userTeam && (
+            {userTeam ? (
               <div className="card-dark rounded-2xl p-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Users className="size-4 text-primary" />
@@ -696,7 +700,18 @@ export default async function EventDetailPage({
                   />
                 )}
               </div>
-            )}
+            ) : teams.length > 0 && isOpen ? (
+              <div className="card-dark rounded-2xl p-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Users className="size-4 text-white/40" />
+                  <p className="text-sm text-white/50">Este evento tem times — escolha o seu</p>
+                </div>
+                <ChangeTeamButton
+                  participationId={event.user_participation_id!}
+                  teams={teams}
+                />
+              </div>
+            ) : null}
             <ParticipantQRCode
               participationId={event.user_participation_id!}
               eventTitle={event.title}

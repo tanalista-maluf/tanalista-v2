@@ -7,8 +7,10 @@ import { runWithSupabaseClient } from '@/lib/supabase/request-context'
 import { signReportToken } from '@/lib/report-token'
 import {
   approveEventJoinRequest,
+  assignParticipantTeamAction,
   cancelEventAction,
   createEventAction,
+  createEventTeamsAction,
   publishEventAction,
   deleteDraftEventAction,
   regenerateEventInviteAction,
@@ -128,6 +130,8 @@ const HANDLERS: Record<string, Handler> = {
   sendEventBroadcast: ([eventId, message]) => sendEventBroadcastAction(text(eventId), text(message)),
   checkIn: ([eventId, participationId]) => checkInAction(text(eventId), text(participationId)),
   removeParticipant: ([participationId, eventId]) => removeParticipantAction(text(participationId), text(eventId)),
+  createEventTeams: ([eventId, teams]) => createEventTeamsAction(text(eventId), teams),
+  assignParticipantTeam: ([participationId, teamId]) => assignParticipantTeamAction(text(participationId), text(teamId)),
   listEventCoupons: ([eventId]) => listEventCouponsAction(text(eventId)),
   createEventCoupon: ([eventId, input]) => createEventCouponAction(text(eventId), input),
   toggleEventCoupon: ([eventId, couponId, active]) =>

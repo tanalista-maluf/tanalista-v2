@@ -18,8 +18,10 @@ interface Team {
 interface ChangeTeamButtonProps {
   participationId?: string
   waitlistId?: string
-  currentTeamId: string
-  currentTeamName: string
+  // Ausentes: ainda sem time (evento que ganhou times depois de já ter gente
+  // inscrita) — a primeira escolha não consome a troca única do participante
+  currentTeamId?: string
+  currentTeamName?: string
   teams: Team[]
   changesUsed?: number
   isWaitlist?: boolean
@@ -39,7 +41,8 @@ export function ChangeTeamButton({
   const [loading, setLoading] = useState(false)
   const router = useRouter()
 
-  const canChange = isWaitlist || changesUsed < 1
+  const isFirstPick = !isWaitlist && !currentTeamId
+  const canChange = isWaitlist || isFirstPick || changesUsed < 1
 
   if (!canChange) {
     return (
@@ -63,7 +66,7 @@ export function ChangeTeamButton({
     if ('error' in result) {
       toast.error(result.error)
     } else {
-      toast.success(isWaitlist ? 'Fila alterada!' : 'Time alterado com sucesso!')
+      toast.success(isWaitlist ? 'Fila alterada!' : isFirstPick ? 'Time escolhido!' : 'Time alterado com sucesso!')
       setOpen(false)
       router.refresh()
     }
@@ -77,7 +80,7 @@ export function ChangeTeamButton({
         className="text-[10px] text-primary hover:text-primary/80 flex items-center gap-1 transition-colors"
       >
         <ArrowLeftRight className="size-3" />
-        {isWaitlist ? 'Mudar fila' : 'Trocar time'}
+        {isWaitlist ? 'Mudar fila' : isFirstPick ? 'Escolher time' : 'Trocar time'}
       </button>
 
       {open && (
@@ -88,17 +91,19 @@ export function ChangeTeamButton({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-white">
-                {isWaitlist ? 'Mudar de fila' : 'Trocar de time'}
+                {isWaitlist ? 'Mudar de fila' : isFirstPick ? 'Escolha seu time' : 'Trocar de time'}
               </h3>
               <button onClick={() => setOpen(false)} className="text-white/40 hover:text-white">
                 <X className="size-5" />
               </button>
             </div>
 
-            <p className="text-xs text-white/50">
-              Time atual: <span className="text-white font-medium">{currentTeamName}</span>
-              {!isWaitlist && <span className="text-white/30"> · {1 - changesUsed} troca restante</span>}
-            </p>
+            {!isFirstPick && (
+              <p className="text-xs text-white/50">
+                Time atual: <span className="text-white font-medium">{currentTeamName}</span>
+                {!isWaitlist && <span className="text-white/30"> · {1 - changesUsed} troca restante</span>}
+              </p>
+            )}
 
             <TeamSelector
               teams={teams.filter((t) => t.id !== currentTeamId)}

@@ -10,9 +10,11 @@ import { formatPrice } from '@/utils/format'
 import { sendEventCancelledToParticipant } from '@/lib/emails'
 import { refundParticipationPayments, releaseCouponUse } from '@/lib/refunds'
 import { changeWaitlistTeam } from '@/features/fila/waitlist'
+import { z } from 'zod'
 import type { EventSchema } from './schemas'
+import { teamSchema } from './schemas'
 import { requestEventJoin } from './engagement'
-import { changeTeam } from './teams'
+import { changeTeam, getEventTeams } from './teams'
 import { minCheckAt } from './min-check'
 import { canEditEvent } from './permissions'
 import { canCreateGroupEvents } from '@/features/grupos/roles'
@@ -817,6 +819,79 @@ export async function changeWaitlistTeamAction(waitlistId: string, newTeamId: st
   if (!user) return { error: 'Não autenticado.' }
 
   return changeWaitlistTeam(user.id, waitlistId, newTeamId)
+}
+
+// ── Criar times num evento publicado que nasceu sem times (lista corrida) ────
+// Só funciona enquanto o evento não tem nenhum time: depois de criados, a
+// edição dos times em si (renomear, mudar vaga) fica fora deste fluxo —
+// replaceEventTeams (destrutivo) continua só em rascunho.
+export async function createEventTeamsAction(eventId: string, teamsInput: unknown) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Não autenticado.' }
+
+  const { data: event } = await supabase
+    .from('events')
+    .select('organizer_id, group_id, status')
+    .eq('id', eventId)
+    .maybeSingle()
+  if (!event) return { error: 'Evento não encontrado.' }
+  if (!(await canEditEvent(supabase, event, user.id))) return { error: 'Sem permissão.' }
+  if (['CANCELLED', 'COMPLETED'].includes(event.status)) return { error: 'Evento encerrado.' }
+
+  const parsed = z.array(teamSchema).min(2, 'Mínimo 2 times').max(10, 'Máximo 10 times').safeParse(teamsInput)
+  if (!parsed.success) return { error: 'Times inválidos.' }
+
+  const admin = createAdminClient()
+  const { count } = await admin
+    .from('event_teams')
+    .select('*', { count: 'exact', head: true })
+    .eq('event_id', eventId)
+  if ((count ?? 0) > 0) return { error: 'Este evento já tem times.' }
+
+  const { error } = await admin.from('event_teams').insert(
+    parsed.data.map((t, i) => ({ event_id: eventId, name: t.name, capacity: t.capacity, position: i }))
+  )
+  if (error) return { error: 'Erro ao criar times.' }
+
+  revalidatePath(`/eventos/${eventId}`)
+  return { success: true }
+}
+
+// ── Organizador atribui time a um inscrito sem time ──────────────────────────
+// Caso de um evento que ganhou times depois de já ter gente inscrita: ao
+// contrário de changeTeamAction, não é limitado pela troca única do
+// participante — é o organizador decidindo, não a pessoa trocando de ideia.
+export async function assignParticipantTeamAction(participationId: string, teamId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Não autenticado.' }
+
+  const admin = createAdminClient()
+  const { data: participation } = await admin
+    .from('participations')
+    .select('id, event_id, status')
+    .eq('id', participationId)
+    .maybeSingle()
+  if (!participation) return { error: 'Participação não encontrada.' }
+
+  const { data: event } = await supabase
+    .from('events')
+    .select('organizer_id, group_id')
+    .eq('id', participation.event_id)
+    .maybeSingle()
+  if (!event || !(await canEditEvent(supabase, event, user.id))) return { error: 'Sem permissão.' }
+
+  const team = (await getEventTeams(participation.event_id)).find((t) => t.id === teamId)
+  if (!team) return { error: 'Time não encontrado.' }
+  if (participation.status === 'CONFIRMED' && team.confirmed_count >= team.capacity) {
+    return { error: 'Este time está lotado.' }
+  }
+
+  await admin.from('participations').update({ team_id: teamId }).eq('id', participationId)
+
+  revalidatePath(`/eventos/${participation.event_id}`)
+  return { success: true }
 }
 
 export async function regenerateEventInviteAction(eventId: string) {

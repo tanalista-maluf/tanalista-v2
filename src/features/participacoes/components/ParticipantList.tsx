@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { UserAvatar } from '@/components/ui/user-avatar'
 import { RemoveParticipantButton } from './RemoveParticipantButton'
 import { ExportParticipantsButton } from './ExportParticipantsButton'
+import { AssignTeamButton } from '@/features/eventos/components/AssignTeamButton'
 import { Users, Clock } from 'lucide-react'
 
 function AvatarStack({ participants }: { participants: any[] }) {
@@ -57,9 +58,20 @@ interface ParticipantListProps {
   isOrganizer?: boolean
 }
 
-function ParticipantRow({ p, eventId, isOrganizer }: { p: any; eventId: string; isOrganizer: boolean }) {
+function ParticipantRow({
+  p,
+  eventId,
+  isOrganizer,
+  teams = [],
+}: {
+  p: any
+  eventId: string
+  isOrganizer: boolean
+  teams?: { id: string; name: string; capacity: number; confirmed_count: number }[]
+}) {
   const profile = p.profiles
   const statusCfg = STATUS_LABEL[p.status] ?? STATUS_LABEL.PENDING
+  const canAssignTeam = isOrganizer && teams.length > 0 && !p.team_id
 
   return (
     <div className="flex items-center gap-3 card-dark rounded-xl p-3">
@@ -74,6 +86,7 @@ function ParticipantRow({ p, eventId, isOrganizer }: { p: any; eventId: string; 
         <p className="text-sm font-medium text-white truncate">{profile?.full_name ?? 'Usuário'}</p>
         <p className="text-xs text-white/40">@{profile?.username}</p>
       </a>
+      {canAssignTeam && <AssignTeamButton participationId={p.id} teams={teams} />}
       <span className={`text-[10px] font-medium px-2 py-0.5 rounded-lg border ${statusCfg.cls}`}>
         {statusCfg.label}
       </span>
@@ -214,6 +227,13 @@ export async function ParticipantList({ eventId, isOrganizer = false }: Particip
       byTeam.get(tid)?.push(p)
     }
 
+    // Com confirmed_count: o que AssignTeamButton/TeamSelector precisam pra
+    // saber quais times ainda têm vaga
+    const teamsWithCounts = teams.map((team) => ({
+      ...team,
+      confirmed_count: (byTeam.get(team.id) ?? []).filter((p) => p.status === 'CONFIRMED').length,
+    }))
+
     return (
       <div className="space-y-4">
         <AvatarStack participants={participants} />
@@ -259,7 +279,7 @@ export async function ParticipantList({ eventId, isOrganizer = false }: Particip
           <div className="space-y-2">
             <span className="text-xs text-white/30">Sem time</span>
             {(byTeam.get(null) ?? []).map((p: any) => (
-              <ParticipantRow key={p.id} p={p} eventId={eventId} isOrganizer={isOrganizer} />
+              <ParticipantRow key={p.id} p={p} eventId={eventId} isOrganizer={isOrganizer} teams={teamsWithCounts} />
             ))}
           </div>
         )}

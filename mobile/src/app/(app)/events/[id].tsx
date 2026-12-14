@@ -480,6 +480,9 @@ export default function EventScreen() {
   const canChangeTeam =
     !!currentTeam && teams.length > 1 && (action.kind === 'waiting' || (participation?.team_changes_used ?? 0) < 1)
   const choosingTeam = teams.length > 0 && (action.kind === 'join' || action.kind === 'waitlist')
+  // Confirmado sem time: evento que ganhou times depois de já ter gente
+  // inscrita. Escolher agora não consome a troca única (ver changeTeam em teams.ts)
+  const isFirstTeamPick = action.kind === 'confirmed' && !currentTeam && teams.length > 0
   const cancellation = participation ? resolveCancellation(event, isOrganizer) : null
   const spotsLeft = Math.max(0, event.capacity - event.confirmed_count)
 
@@ -671,6 +674,20 @@ export default function EventScreen() {
                     onSelect={setSelectedTeam}
                     allowFull={action.kind === 'waitlist'}
                     disabled={joining}
+                  />
+                </View>
+              )}
+
+              {isFirstTeamPick && (
+                <View style={styles.teams}>
+                  <Text style={styles.sectionLabel}>Este evento tem times — escolha o seu</Text>
+                  <TeamPicker teams={teams} selectedId={selectedTeam} onSelect={setSelectedTeam} disabled={joining} />
+                  <Button
+                    testID="pick-team-confirm"
+                    label="Confirmar time"
+                    onPress={handleChangeTeam}
+                    loading={joining}
+                    disabled={!selectedTeam}
                   />
                 </View>
               )}

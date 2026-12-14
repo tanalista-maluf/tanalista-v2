@@ -18,14 +18,17 @@ import {
 } from 'react-native'
 import { Avatar } from '@/components/avatar'
 import { CancelEventDialog } from '@/components/cancel-event-dialog'
+import { Dropdown } from '@/components/dropdown'
 import { OrganizerChecklist } from '@/components/organizer-checklist'
-import { Badge, Button, Card, Screen } from '@/components/ui'
+import { Badge, Button, Card, Field, Screen } from '@/components/ui'
 import { runAction, type Person } from '@/lib/api'
 import { formatPrice } from '@/lib/format'
 import { useHeaderInset } from '@/lib/header'
 import { shareLink } from '@/lib/share'
 import { supabase } from '@/lib/supabase'
 import { colors, fonts, radius } from '@/lib/theme'
+
+const TEAM_COUNTS = Array.from({ length: 9 }, (_, i) => ({ key: String(i + 2), label: `${i + 2} times` }))
 
 type OrganizerData = {
   participants: {
@@ -107,6 +110,7 @@ export default function ManageEventScreen() {
   const [broadcast, setBroadcast] = useState('')
   const [coupon, setCoupon] = useState({ code: '', percent: '', maxUses: '', groupWide: false })
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [newTeams, setNewTeams] = useState<{ name: string; capacity: string }[]>([])
 
   const load = useCallback(async () => {
     const result = await fetchAll(eventId)
@@ -189,6 +193,15 @@ export default function ManageEventScreen() {
               )}
             </Pressable>
           ) : null)}
+        {active && teams.length > 0 && !participant.teamId && (
+          <Pressable
+            testID={`assign-team-${index}`}
+            accessibilityRole="button"
+            onPress={() => confirmAssignTeam(participant.id, personName(participant.profile))}
+            style={styles.smallButton}>
+            <Text style={styles.smallButtonText}>Atribuir time</Text>
+          </Pressable>
+        )}
         {active && (
           <Pressable
             testID={`remove-${index}`}
@@ -222,6 +235,39 @@ export default function ManageEventScreen() {
       { text: 'Manter', style: 'cancel' },
       { text: 'Remover', style: 'destructive', onPress: () => act(participationId, 'removeParticipant', [participationId, eventId]) },
     ])
+  }
+
+  // Criar times num evento que nasceu "sem times" (lista corrida) — só
+  // aparece enquanto o evento ainda não tem nenhum (ver createEventTeamsAction)
+  function changeNewTeamCount(key: string | null) {
+    const count = Number(key ?? '2')
+    setNewTeams(Array.from({ length: count }, (_, i) => newTeams[i] ?? { name: '', capacity: '10' }))
+  }
+
+  async function createTeams() {
+    const parsed = newTeams.map((t) => ({ name: t.name.trim(), capacity: Number(t.capacity) }))
+    if (parsed.some((t) => !t.name || !(t.capacity >= 1))) {
+      setMessage({ ok: false, text: 'Cada time precisa de nome e vagas.' })
+      return
+    }
+    const ok = await act('create-teams', 'createEventTeams', [eventId, parsed], 'Times criados!')
+    if (ok) setNewTeams([])
+  }
+
+  // Evento que ganhou times depois de já ter gente inscrita: o organizador
+  // escolhe o time de quem ainda não tem um
+  function confirmAssignTeam(participationId: string, name: string) {
+    Alert.alert(
+      `Time de ${name}`,
+      undefined,
+      [
+        ...teams.map((team) => ({
+          text: team.name,
+          onPress: () => act(participationId, 'assignParticipantTeam', [participationId, team.id], 'Time atribuído!'),
+        })),
+        { text: 'Cancelar', style: 'cancel' as const },
+      ]
+    )
   }
 
   // O valor que volta para a carteira de quem pagou, para a confirmação
@@ -345,6 +391,73 @@ export default function ManageEventScreen() {
                   </Pressable>
                 </View>
               ))}
+            </Section>
+          )}
+
+          {active && teams.length === 0 && (
+            <Section title="Times">
+              {newTeams.length === 0 ? (
+                <Pressable
+                  testID="create-teams-start"
+                  accessibilityRole="button"
+                  onPress={() => setNewTeams([{ name: '', capacity: '10' }, { name: '', capacity: '10' }])}
+                  style={styles.inline}>
+                  <Text style={styles.link}>Criar times para este evento</Text>
+                </Pressable>
+              ) : (
+                <>
+                  <Dropdown
+                    testID="create-teams-count"
+                    placeholder="2 times"
+                    allLabel="2 times"
+                    hideAll
+                    options={TEAM_COUNTS}
+                    selected={String(newTeams.length)}
+                    onSelect={changeNewTeamCount}
+                  />
+                  {newTeams.map((team, index) => (
+                    <View key={index} style={styles.team}>
+                      <View style={styles.flex}>
+                        <Field
+                          testID={`create-team-name-${index}`}
+                          label={`Time ${index + 1}`}
+                          value={team.name}
+                          onChangeText={(name) =>
+                            setNewTeams(newTeams.map((item, i) => (i === index ? { ...item, name } : item)))
+                          }
+                          maxLength={50}
+                        />
+                      </View>
+                      <View style={styles.teamCapacity}>
+                        <Field
+                          testID={`create-team-capacity-${index}`}
+                          label="Vagas"
+                          keyboardType="number-pad"
+                          value={team.capacity}
+                          onChangeText={(value) =>
+                            setNewTeams(newTeams.map((item, i) => (i === index ? { ...item, capacity: value } : item)))
+                          }
+                        />
+                      </View>
+                    </View>
+                  ))}
+                  <View style={styles.pair}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setNewTeams([])}
+                      style={styles.secondary}>
+                      <Text style={styles.secondaryText}>Cancelar</Text>
+                    </Pressable>
+                    <Button
+                      testID="create-teams-confirm"
+                      label="Criar times"
+                      onPress={createTeams}
+                      loading={busy === 'create-teams'}
+                      style={styles.flex}
+                    />
+                  </View>
+                </>
+              )}
             </Section>
           )}
 
@@ -674,6 +787,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.input,
   },
   secondaryText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.foreground },
+  team: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  teamCapacity: { width: 90 },
   input: {
     minHeight: 46,
     paddingHorizontal: 14,
