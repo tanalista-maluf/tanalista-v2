@@ -10,9 +10,8 @@ interface Props {
 export function ShareEventButton({ eventId }: Props) {
   const [copied, setCopied] = useState(false)
 
-  const url = `${window.location.origin}/e/${eventId}`
-
   async function handleShare() {
+    const url = `${window.location.origin}/e/${eventId}`
     if (navigator.share) {
       await navigator.share({ title: document.title, url }).catch(() => null)
     } else {
