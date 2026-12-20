@@ -4,7 +4,8 @@ import { UserAvatar } from '@/components/ui/user-avatar'
 import { RemoveParticipantButton } from './RemoveParticipantButton'
 import { ExportParticipantsButton } from './ExportParticipantsButton'
 import { AssignTeamButton } from '@/features/eventos/components/AssignTeamButton'
-import { Users, Clock } from 'lucide-react'
+import { Users, Clock, Star } from 'lucide-react'
+import Link from 'next/link'
 
 function AvatarStack({ participants }: { participants: any[] }) {
   const confirmed = participants.filter(p => p.status === 'CONFIRMED')
@@ -56,6 +57,10 @@ const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
 interface ParticipantListProps {
   eventId: string
   isOrganizer?: boolean
+  // Evento de grupo: dá pra abrir a ficha de faltas/contribuições de quem
+  // já está inscrito, direto da lista (ver ReputationIndicator)
+  groupId?: string | null
+  groupSlug?: string | null
 }
 
 function ParticipantRow({
@@ -63,15 +68,20 @@ function ParticipantRow({
   eventId,
   isOrganizer,
   teams = [],
+  groupId,
+  groupSlug,
 }: {
   p: any
   eventId: string
   isOrganizer: boolean
   teams?: { id: string; name: string; capacity: number; confirmed_count: number }[]
+  groupId?: string | null
+  groupSlug?: string | null
 }) {
   const profile = p.profiles
   const statusCfg = STATUS_LABEL[p.status] ?? STATUS_LABEL.PENDING
   const canAssignTeam = isOrganizer && teams.length > 0 && !p.team_id
+  const canOpenReputation = isOrganizer && groupId && groupSlug && profile?.id
 
   return (
     <div className="flex items-center gap-3 card-dark rounded-xl p-3">
@@ -86,6 +96,16 @@ function ParticipantRow({
         <p className="text-sm font-medium text-white truncate">{profile?.full_name ?? 'Usuário'}</p>
         <p className="text-xs text-white/40">@{profile?.username}</p>
       </a>
+      {canOpenReputation && (
+        <Link
+          href={`/grupos/${groupSlug}/reputacao/${profile.id}`}
+          title="Ver faltas e contribuições"
+          className="text-[10px] text-primary hover:text-primary/80 flex items-center gap-1 shrink-0"
+        >
+          <Star className="size-3" />
+          Reputação
+        </Link>
+      )}
       {canAssignTeam && <AssignTeamButton participationId={p.id} teams={teams} />}
       <span className={`text-[10px] font-medium px-2 py-0.5 rounded-lg border ${statusCfg.cls}`}>
         {statusCfg.label}
@@ -193,7 +213,7 @@ function WaitlistSection({ waitlist, teams }: { waitlist: any[]; teams: any[] })
   )
 }
 
-export async function ParticipantList({ eventId, isOrganizer = false }: ParticipantListProps) {
+export async function ParticipantList({ eventId, isOrganizer = false, groupId, groupSlug }: ParticipantListProps) {
   const supabase = await createClient()
 
   const [participants, waitlist, { data: teamsRaw }] = await Promise.all([
@@ -267,7 +287,7 @@ export async function ParticipantList({ eventId, isOrganizer = false }: Particip
               ) : (
                 <div className="space-y-2">
                   {members.map((p: any) => (
-                    <ParticipantRow key={p.id} p={p} eventId={eventId} isOrganizer={isOrganizer} />
+                    <ParticipantRow key={p.id} p={p} eventId={eventId} isOrganizer={isOrganizer} groupId={groupId} groupSlug={groupSlug} />
                   ))}
                 </div>
               )}
@@ -279,7 +299,7 @@ export async function ParticipantList({ eventId, isOrganizer = false }: Particip
           <div className="space-y-2">
             <span className="text-xs text-white/30">Sem time</span>
             {(byTeam.get(null) ?? []).map((p: any) => (
-              <ParticipantRow key={p.id} p={p} eventId={eventId} isOrganizer={isOrganizer} teams={teamsWithCounts} />
+              <ParticipantRow key={p.id} p={p} eventId={eventId} isOrganizer={isOrganizer} teams={teamsWithCounts} groupId={groupId} groupSlug={groupSlug} />
             ))}
           </div>
         )}
@@ -300,7 +320,7 @@ export async function ParticipantList({ eventId, isOrganizer = false }: Particip
 
       <div className="space-y-2">
         {participants.map((p: any) => (
-          <ParticipantRow key={p.id} p={p} eventId={eventId} isOrganizer={isOrganizer} />
+          <ParticipantRow key={p.id} p={p} eventId={eventId} isOrganizer={isOrganizer} groupId={groupId} groupSlug={groupSlug} />
         ))}
       </div>
 
