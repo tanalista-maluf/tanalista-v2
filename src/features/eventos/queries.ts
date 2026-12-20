@@ -105,7 +105,7 @@ export async function getEventById(slugOrId: string, userId?: string) {
     .from('events')
     .select(`
       ${EVENT_COLUMNS},
-      groups(id, name, owner_id),
+      groups(id, name, slug, owner_id),
       profiles!events_organizer_id_fkey(id, full_name, username)
     `)
     .eq(isUUID ? 'id' : 'slug', slugOrId)

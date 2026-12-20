@@ -255,6 +255,7 @@ export default async function EventDetailPage({
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const group = (event as any).groups
+  const groupSlug: string | null = group ? (group.slug ?? group.id) : null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const organizer = (event as any)['profiles']
 
@@ -640,7 +641,12 @@ export default async function EventDetailPage({
             {event.confirmed_count} confirmados · {event.waitlist_count} na fila
           </p>
           <Suspense fallback={<ParticipantListSkeleton />}>
-            <ParticipantList eventId={id} isOrganizer={event.is_organizer} />
+            <ParticipantList
+              eventId={id}
+              isOrganizer={event.is_organizer}
+              groupId={event.group_id}
+              groupSlug={groupSlug}
+            />
           </Suspense>
         </TabsContent>
 

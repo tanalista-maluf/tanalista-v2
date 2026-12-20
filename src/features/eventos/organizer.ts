@@ -19,7 +19,7 @@ export async function getOrganizerEventData(userId: string, eventId: string) {
   const [{ data: participants }, { data: requests }, waitlist, { data: teams }] = await Promise.all([
     admin
       .from('participations')
-      .select('id, status, checked_in_at, created_at, team_id, profiles(full_name, username, avatar_url), payments!payments_participation_id_fkey(method, status, amount)')
+      .select('id, user_id, status, checked_in_at, created_at, team_id, profiles(full_name, username, avatar_url), payments!payments_participation_id_fkey(method, status, amount)')
       .eq('event_id', eventId)
       .in('status', ['CONFIRMED', 'PENDING'])
       .order('created_at', { ascending: true }),
@@ -39,6 +39,7 @@ export async function getOrganizerEventData(userId: string, eventId: string) {
   return {
     participants: (participants ?? []).map((row) => ({
       id: row.id,
+      userId: row.user_id,
       status: row.status,
       checkedInAt: row.checked_in_at,
       teamId: row.team_id,
