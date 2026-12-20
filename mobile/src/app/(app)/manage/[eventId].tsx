@@ -33,6 +33,8 @@ const TEAM_COUNTS = Array.from({ length: 9 }, (_, i) => ({ key: String(i + 2), l
 type OrganizerData = {
   participants: {
     id: string
+    // Ausente numa versão anterior do servidor
+    userId?: string
     status: string
     checkedInAt: string | null
     teamId?: string | null
@@ -163,8 +165,11 @@ export default function ManageEventScreen() {
 
   // Uma linha de inscrito; index é a posição na lista toda (testIDs estáveis)
   function renderParticipant(participant: OrganizerData['participants'][number], index: number, divider: boolean) {
-    return (
-      <View key={participant.id} style={[styles.row, divider && styles.divider]}>
+    // Abre a ficha de faltas/contribuições do grupo — só existe pra evento
+    // de grupo, e só com o user_id (ausente numa versão anterior do servidor)
+    const canOpenReputation = !!event!.group_id && !!participant.userId
+    const body = (
+      <>
         <Avatar name={personName(participant.profile)} url={participant.profile?.avatar_url} size={34} />
         <View style={styles.rowBody}>
           <Text style={styles.rowTitle}>{personName(participant.profile)}</Text>
@@ -176,6 +181,26 @@ export default function ManageEventScreen() {
                 : 'Confirmado'}
           </Text>
         </View>
+      </>
+    )
+    return (
+      <View key={participant.id} style={[styles.row, divider && styles.divider]}>
+        {canOpenReputation ? (
+          <Pressable
+            testID={`participant-reputation-${index}`}
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({
+                pathname: '/groups/reputation-member',
+                params: { groupId: event!.group_id!, memberId: participant.userId! },
+              })
+            }
+            style={styles.rowPressable}>
+            {body}
+          </Pressable>
+        ) : (
+          body
+        )}
         {participant.status === 'CONFIRMED' &&
           (participant.checkedInAt ? (
             <CheckCircle2 size={22} color={colors.primary} accessibilityLabel="Check-in feito" />
@@ -756,6 +781,7 @@ const styles = StyleSheet.create({
   teamCount: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.text50 },
   teamEmpty: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, paddingBottom: 6 },
   rowBody: { flex: 1, gap: 2 },
+  rowPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   rowTitle: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.text },
   rowDetail: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.text50 },
   muted: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.text50 },
