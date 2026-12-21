@@ -68,7 +68,6 @@ async function fetchGroup(groupId: string, userId: string) {
       .from('group_members')
       .select('user_id, role, profiles(full_name, username)')
       .eq('group_id', groupId)
-      .order('joined_at')
       .limit(200),
     supabase
       .from('events')
@@ -93,7 +92,11 @@ async function fetchGroup(groupId: string, userId: string) {
   return {
     group: group as GroupDetail | null,
     role,
-    members: (members ?? []) as Member[],
+    members: ((members ?? []) as Member[]).sort((a, b) => {
+      const nameA = a.profiles?.full_name ?? a.profiles?.username ?? 'Usuário'
+      const nameB = b.profiles?.full_name ?? b.profiles?.username ?? 'Usuário'
+      return nameA.localeCompare(nameB, 'pt-BR', { sensitivity: 'base' })
+    }),
     events: (events ?? []).map((event) => ({ ...event, groups: null })) as EventCardData[],
     past: (past ?? []).map((event) => ({ ...event, groups: null })) as EventCardData[],
     requests: role === 'OWNER' ? await fetchRequests(groupId) : [],

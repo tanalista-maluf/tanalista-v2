@@ -127,5 +127,14 @@ export async function getGroupMembers(groupId: string) {
     .order('joined_at', { ascending: true })
 
   if (error) throw error
-  return data ?? []
+
+  // Ordem alfabética por nome (ou @username se não tiver nome) em vez da
+  // ordem de entrada no grupo, que é só o que o banco garante acima.
+  return (data ?? []).sort((a, b) => {
+    const profileA = Array.isArray(a.profiles) ? a.profiles[0] : a.profiles
+    const profileB = Array.isArray(b.profiles) ? b.profiles[0] : b.profiles
+    const nameA = profileA?.full_name ?? profileA?.username ?? 'Usuário'
+    const nameB = profileB?.full_name ?? profileB?.username ?? 'Usuário'
+    return nameA.localeCompare(nameB, 'pt-BR', { sensitivity: 'base' })
+  })
 }
