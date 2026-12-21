@@ -51,6 +51,9 @@ import {
   updateGroupAction,
   deleteGroupAction,
   uploadGroupAvatarAction,
+  createGroupPhotoUploadAction,
+  confirmGroupPhotoUploadAction,
+  deleteGroupPhotoAction,
 } from '@/features/grupos/actions'
 import {
   createIncidentAction,
@@ -164,6 +167,10 @@ const HANDLERS: Record<string, Handler> = {
     setGroupMemberRoleAction(text(groupId), text(memberId), text(role) === 'MANAGER' ? 'MANAGER' : 'MEMBER'),
   requestGroupJoin: ([groupId]) => requestGroupJoinAction(text(groupId)),
   deleteEventPhoto: ([photoId, eventId]) => deleteEventPhotoAction(text(photoId), text(eventId)),
+  createGroupPhotoUpload: ([groupId, input]) =>
+    createGroupPhotoUploadAction(text(groupId), input as { mimeType: string; size: number }),
+  confirmGroupPhotoUpload: ([groupId, path]) => confirmGroupPhotoUploadAction(text(groupId), text(path)),
+  deleteGroupPhoto: ([groupId, photoId]) => deleteGroupPhotoAction(text(groupId), text(photoId)),
   groupPreview: async ([slug], user) => (await getGroupPreview(text(slug), user.id)) ?? { error: 'Grupo não encontrado.' },
   transferGroupOwnership: ([groupId, userId]) => transferGroupOwnershipAction(text(groupId), text(userId)),
   deleteGroup: ([groupId]) => deleteGroupAction(text(groupId)),

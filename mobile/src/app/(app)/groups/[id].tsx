@@ -1,17 +1,21 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { CalendarPlus, CircleMinus, Flag, Link2, Lock, LogOut, MapPin, Settings2, Share2, ShoppingBag, Star, Users } from 'lucide-react-native'
+import { Camera, CalendarPlus, CircleMinus, Flag, Link2, Lock, LogOut, MapPin, Settings2, Share2, ShoppingBag, Star, Users, X } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import * as ImagePicker from 'expo-image-picker'
+import { Image } from 'expo-image'
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { headerActions } from '@/components/header-actions'
 import { EventCard, type EventCardData } from '@/components/event-card'
 import { GroupAvatar, memberLabel } from '@/components/group-card'
 import { Badge, Button, Card, Screen } from '@/components/ui'
 import { useSession } from '@/ctx'
-import { decideGroupRequest, joinGroup, leaveGroup, runAction } from '@/lib/api'
+import { decideGroupRequest, deleteGroupPhoto, joinGroup, leaveGroup, runAction, uploadGroupPhoto } from '@/lib/api'
 import { useHeaderInset } from '@/lib/header'
 import { shareLink } from '@/lib/share'
 import { supabase } from '@/lib/supabase'
 import { colors, fonts } from '@/lib/theme'
+
+const MAX_GROUP_PHOTOS = 5
 
 type GroupDetail = {
   id: string
@@ -30,6 +34,7 @@ type ReputationIndicator = 'positive' | 'negative' | null
 
 type Member = { user_id: string; role: string; profiles: { full_name: string; username: string } | null }
 type JoinRequest = { id: string; name: string; username: string | null }
+type Photo = { id: string; storage_path: string }
 
 // Pedidos de entrada pendentes, com o nome de quem pediu. Só o dono os enxerga.
 async function fetchRequests(groupId: string): Promise<JoinRequest[]> {
@@ -57,34 +62,40 @@ async function fetchRequests(groupId: string): Promise<JoinRequest[]> {
 }
 
 async function fetchGroup(groupId: string, userId: string) {
-  const [{ data: group }, { data: membership }, { data: members }, { data: events }, { data: past }] = await Promise.all([
-    supabase
-      .from('groups')
-      .select('id, name, slug, description, city, category, visibility, avatar_url, member_count, invite_token')
-      .eq('id', groupId)
-      .maybeSingle(),
-    supabase.from('group_members').select('role').eq('group_id', groupId).eq('user_id', userId).maybeSingle(),
-    supabase
-      .from('group_members')
-      .select('user_id, role, profiles(full_name, username)')
-      .eq('group_id', groupId)
-      .limit(200),
-    supabase
-      .from('events')
-      .select('id, title, starts_at, city, price, capacity, confirmed_count, visibility')
-      .eq('group_id', groupId)
-      .in('status', ['OPEN', 'PENDING', 'CONFIRMED'])
-      .gte('starts_at', new Date().toISOString())
-      .order('starts_at')
-      .limit(50),
-    supabase
-      .from('events')
-      .select('id, title, starts_at, city, price, capacity, confirmed_count, visibility')
-      .eq('group_id', groupId)
-      .eq('status', 'COMPLETED')
-      .order('starts_at', { ascending: false })
-      .limit(5),
-  ])
+  const [{ data: group }, { data: membership }, { data: members }, { data: events }, { data: past }, { data: photos }] =
+    await Promise.all([
+      supabase
+        .from('groups')
+        .select('id, name, slug, description, city, category, visibility, avatar_url, member_count, invite_token')
+        .eq('id', groupId)
+        .maybeSingle(),
+      supabase.from('group_members').select('role').eq('group_id', groupId).eq('user_id', userId).maybeSingle(),
+      supabase
+        .from('group_members')
+        .select('user_id, role, profiles(full_name, username)')
+        .eq('group_id', groupId)
+        .limit(200),
+      supabase
+        .from('events')
+        .select('id, title, starts_at, city, price, capacity, confirmed_count, visibility')
+        .eq('group_id', groupId)
+        .in('status', ['OPEN', 'PENDING', 'CONFIRMED'])
+        .gte('starts_at', new Date().toISOString())
+        .order('starts_at')
+        .limit(50),
+      supabase
+        .from('events')
+        .select('id, title, starts_at, city, price, capacity, confirmed_count, visibility')
+        .eq('group_id', groupId)
+        .eq('status', 'COMPLETED')
+        .order('starts_at', { ascending: false })
+        .limit(5),
+      supabase
+        .from('group_photos')
+        .select('id, storage_path')
+        .eq('group_id', groupId)
+        .order('created_at', { ascending: false }),
+    ])
 
   const role = membership?.role ?? null
   const isManager = role === 'OWNER' || role === 'MANAGER'
@@ -101,6 +112,7 @@ async function fetchGroup(groupId: string, userId: string) {
     past: (past ?? []).map((event) => ({ ...event, groups: null })) as EventCardData[],
     requests: role === 'OWNER' ? await fetchRequests(groupId) : [],
     reputationIndicators: indicatorsResult && 'ok' in indicatorsResult ? indicatorsResult.ok : null,
+    photos: (photos ?? []) as Photo[],
   }
 }
 
@@ -117,6 +129,9 @@ export default function GroupScreen() {
   // Pedido de entrada que está sendo aprovado ou recusado
   const [deciding, setDeciding] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [deletingPhotoId, setDeletingPhotoId] = useState<string | null>(null)
+  const [viewerPhoto, setViewerPhoto] = useState<string | null>(null)
 
   // Recarrega também ao voltar da página de um evento do grupo
   useFocusEffect(
@@ -173,6 +188,43 @@ export default function GroupScreen() {
     setDeciding(null)
   }
 
+  async function handleAddPhoto() {
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.7,
+      base64: true,
+    })
+    if (picked.canceled) return
+    const asset = picked.assets[0]
+    if (!asset.base64) return
+    setUploadingPhoto(true)
+    const result = await uploadGroupPhoto(id, { base64: asset.base64, mimeType: asset.mimeType ?? 'image/jpeg' })
+    setUploadingPhoto(false)
+    if ('error' in result) {
+      Alert.alert('Erro ao enviar foto', result.error)
+      return
+    }
+    await reload()
+  }
+
+  function confirmDeletePhoto(photoId: string) {
+    Alert.alert('Remover foto?', undefined, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Remover', style: 'destructive', onPress: () => handleDeletePhoto(photoId) },
+    ])
+  }
+
+  async function handleDeletePhoto(photoId: string) {
+    setDeletingPhotoId(photoId)
+    const result = await deleteGroupPhoto(id, photoId)
+    setDeletingPhotoId(null)
+    if ('error' in result) {
+      Alert.alert('Erro ao remover foto', result.error)
+      return
+    }
+    await reload()
+  }
+
   if (data === undefined) {
     return (
       <Screen>
@@ -182,7 +234,7 @@ export default function GroupScreen() {
     )
   }
 
-  const { group, role, members, events, past, requests, reputationIndicators } = data
+  const { group, role, members, events, past, requests, reputationIndicators, photos } = data
 
   if (group === null) {
     return (
@@ -194,6 +246,7 @@ export default function GroupScreen() {
   }
 
   const isOwner = role === 'OWNER'
+  const isManager = role === 'OWNER' || role === 'MANAGER'
   const isPrivate = group.visibility === 'PRIVATE'
 
   return (
@@ -401,6 +454,47 @@ export default function GroupScreen() {
           </View>
         )}
 
+        {(photos.length > 0 || isManager) && (
+          <View style={styles.section}>
+            <View style={styles.photosHeader}>
+              <Text style={styles.sectionLabel}>Fotos</Text>
+              <Text style={styles.photosCount}>{photos.length}/{MAX_GROUP_PHOTOS}</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photosRow}>
+              {photos.map((photo) => (
+                <Pressable key={photo.id} onPress={() => setViewerPhoto(photo.storage_path)} style={styles.photoTile}>
+                  <Image source={{ uri: photo.storage_path }} style={styles.photoImage} contentFit="cover" />
+                  {isManager && (
+                    <Pressable
+                      hitSlop={8}
+                      disabled={deletingPhotoId === photo.id}
+                      onPress={() => confirmDeletePhoto(photo.id)}
+                      style={styles.photoRemove}>
+                      {deletingPhotoId === photo.id ? (
+                        <ActivityIndicator size="small" color={colors.card} />
+                      ) : (
+                        <X size={12} color={colors.card} />
+                      )}
+                    </Pressable>
+                  )}
+                </Pressable>
+              ))}
+              {isManager && photos.length < MAX_GROUP_PHOTOS && (
+                <Pressable disabled={uploadingPhoto} onPress={handleAddPhoto} style={[styles.photoTile, styles.photoAdd]}>
+                  {uploadingPhoto ? (
+                    <ActivityIndicator color={colors.primary} />
+                  ) : (
+                    <>
+                      <Camera size={20} color={colors.primary} />
+                      <Text style={styles.photoAddLabel}>Adicionar</Text>
+                    </>
+                  )}
+                </Pressable>
+              )}
+            </ScrollView>
+          </View>
+        )}
+
         {members.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Membros</Text>
@@ -450,6 +544,12 @@ export default function GroupScreen() {
           <Text style={styles.reportText}>Denunciar grupo</Text>
         </Pressable>
       </ScrollView>
+
+      <Modal visible={viewerPhoto !== null} transparent animationType="fade" onRequestClose={() => setViewerPhoto(null)}>
+        <Pressable style={styles.viewerBackdrop} onPress={() => setViewerPhoto(null)}>
+          {viewerPhoto && <Image source={{ uri: viewerPhoto }} style={styles.viewerImage} contentFit="contain" />}
+        </Pressable>
+      </Modal>
     </Screen>
   )
 }
@@ -507,6 +607,45 @@ const styles = StyleSheet.create({
     color: colors.text40,
   },
   emptyText: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
+  photosHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  photosCount: { fontFamily: fonts.body, fontSize: 11, color: colors.text40 },
+  photosRow: { flexGrow: 0 },
+  photoTile: {
+    width: 96,
+    height: 96,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginRight: 10,
+    backgroundColor: colors.card,
+  },
+  photoImage: { width: '100%', height: '100%' },
+  photoRemove: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoAdd: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+  },
+  photoAddLabel: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.primary },
+  viewerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewerImage: { width: '100%', height: '80%' },
   request: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   reject: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.text50 },
   approve: {

@@ -498,3 +498,27 @@ export async function runAction<T = unknown>(name: string, ...args: unknown[]): 
   }
   return { ok: result }
 }
+
+function unwrap<T>(result: ActionResult<T>): { error: string } | T {
+  if ('error' in result) return { error: result.error }
+  if ('redirect' in result) return { error: 'Ação inesperada.' }
+  return result.ok
+}
+
+// Fotos do grupo (até 5, só dono/Gestor envia): mesmo esquema de link de envio
+// assinado das fotos de anúncio, só que pela ponte de ações (createGroupPhotoUpload
+// devolve path/token, confirmGroupPhotoUpload registra depois do envio).
+export async function uploadGroupPhoto(groupId: string, image: { base64: string; mimeType: string }) {
+  const { bytes, mimeType } = photoBytes(image)
+  const slot = unwrap(
+    await runAction<{ path: string; token: string }>('createGroupPhotoUpload', groupId, { mimeType, size: bytes.length })
+  )
+  if ('error' in slot) return slot
+  const failed = await sendToSignedUrl('group-photos', slot, bytes, mimeType)
+  if (failed) return failed
+  return unwrap(await runAction<{ success: true; url: string; size: number }>('confirmGroupPhotoUpload', groupId, slot.path))
+}
+
+export function deleteGroupPhoto(groupId: string, photoId: string) {
+  return runAction<{ success: true }>('deleteGroupPhoto', groupId, photoId)
+}
