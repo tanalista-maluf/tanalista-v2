@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { getGroupById, getGroupMembers } from '@/features/grupos/queries'
+import { getGroupPhotos, MAX_GROUP_PHOTOS } from '@/features/grupos/photos'
+import { GroupGallery } from '@/features/grupos/components/GroupGallery'
 import { getEvents } from '@/features/eventos/queries'
 import { EventCard } from '@/features/eventos/components/EventCard'
 import { JoinGroupButton } from '@/features/grupos/components/JoinGroupButton'
@@ -94,11 +96,12 @@ export default async function GroupDetailPage({
   // nunca chega a sair do servidor pros demais membros.
   const isManagerViewer = isGroupManager(group.user_role)
 
-  const [members, upcomingResult, pastResult, reputationIndicators] = await Promise.all([
+  const [members, upcomingResult, pastResult, reputationIndicators, photos] = await Promise.all([
     isPrivateNonMember ? Promise.resolve([]) : getGroupMembers(group.id),
     isPrivateNonMember ? Promise.resolve({ events: [] }) : getEvents({ userId: user.id, group_id: group.id, status: ['OPEN', 'CONFIRMED', 'PENDING'] }),
     isPrivateNonMember ? Promise.resolve({ events: [] }) : getEvents({ userId: user.id, group_id: group.id, status: ['COMPLETED'], onlyMine: false }),
     isPrivateNonMember || !isManagerViewer ? Promise.resolve(null) : getGroupReputationIndicators(group.id),
+    isPrivateNonMember ? Promise.resolve([]) : getGroupPhotos(group.id, supabase),
   ])
   const upcomingEvents = upcomingResult.events
   const pastEvents = (pastResult as any).events?.slice(0, 5) ?? []
@@ -297,6 +300,18 @@ export default async function GroupDetailPage({
         <div className="flex justify-end">
           <ReportButton targetType="GROUP" targetId={group.id} />
         </div>
+      )}
+
+      {/* Fotos do grupo — hidden for private non-members */}
+      {!isPrivateNonMember && (
+        <section>
+          <GroupGallery
+            groupId={group.id}
+            photos={photos}
+            canUpload={isManagerViewer}
+            maxPhotos={MAX_GROUP_PHOTOS}
+          />
+        </section>
       )}
 
       {/* Membros — hidden for private non-members */}

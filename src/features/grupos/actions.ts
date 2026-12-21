@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createGroup, decideJoinRequest, generateUniqueSlug, joinGroup, leaveGroup } from './membership'
+import { confirmGroupPhotoUpload, createGroupPhotoUpload, deleteGroupPhoto } from './photos'
 import type { GroupSchema } from './schemas'
 
 export async function createGroupAction(data: GroupSchema): Promise<{ error?: string; groupId?: string; slug?: string }> {
@@ -445,4 +446,26 @@ export async function sendGroupBroadcastAction(groupId: string, message: string)
   }))
 
   return { success: true, sent }
+}
+
+// Envio pelo navegador: link assinado do Storage e, depois do envio, o registro
+export async function createGroupPhotoUploadAction(groupId: string, input: { mimeType: string; size: number }) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Não autenticado.' }
+  return createGroupPhotoUpload(supabase, user.id, groupId, input)
+}
+
+export async function confirmGroupPhotoUploadAction(groupId: string, path: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Não autenticado.' }
+  return confirmGroupPhotoUpload(supabase, user.id, groupId, path)
+}
+
+export async function deleteGroupPhotoAction(groupId: string, photoId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Não autenticado.' }
+  return deleteGroupPhoto(supabase, user.id, groupId, photoId)
 }

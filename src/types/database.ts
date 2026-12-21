@@ -12,8 +12,49 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
+      app_config: {
+        Row: {
+          key: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string
@@ -26,6 +67,7 @@ export type Database = {
           table_name: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -66,6 +108,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coupon_id: string
           created_at?: string
@@ -118,6 +161,7 @@ export type Database = {
           percent_off: number | null
           uses_count: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           amount_cents: number
@@ -169,6 +213,7 @@ export type Database = {
           sent_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           id?: string
@@ -208,6 +253,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -249,6 +295,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -288,6 +335,7 @@ export type Database = {
           storage_path: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string | null
@@ -332,6 +380,7 @@ export type Database = {
           position: number
           text: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           poll_id: string
@@ -362,6 +411,7 @@ export type Database = {
           poll_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -409,6 +459,7 @@ export type Database = {
           question: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           closes_at?: string | null
           created_at?: string
@@ -451,6 +502,7 @@ export type Database = {
           rating: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -493,6 +545,7 @@ export type Database = {
           name: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           capacity: number
           created_at?: string
@@ -564,6 +617,7 @@ export type Database = {
           visibility: string
           waitlist_capacity: number
         }
+        ComputedFields: never
         Insert: {
           address: string
           cancel_before_hours?: number | null
@@ -580,7 +634,7 @@ export type Database = {
           id?: string
           invite_token?: string | null
           is_test?: boolean
-          min_check_at: string | null
+          min_check_at?: string | null
           min_participants: number
           mp_access_token?: string | null
           notify_group_on_create?: boolean
@@ -685,6 +739,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           group_id: string
@@ -711,6 +766,59 @@ export type Database = {
           },
         ]
       }
+      group_member_contributions: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          group_id: string
+          id: string
+          member_id: string
+          size: Database["public"]["Enums"]["group_contribution_size"]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          description: string
+          group_id: string
+          id?: string
+          member_id: string
+          size: Database["public"]["Enums"]["group_contribution_size"]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          group_id?: string
+          id?: string
+          member_id?: string
+          size?: Database["public"]["Enums"]["group_contribution_size"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_member_contributions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_member_contributions_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_member_contributions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_member_field_entries: {
         Row: {
           created_at: string
@@ -722,6 +830,7 @@ export type Database = {
           recorded_by: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           field_id: string
@@ -783,6 +892,7 @@ export type Database = {
           label: string
           unit: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -818,6 +928,59 @@ export type Database = {
           },
         ]
       }
+      group_member_incidents: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          group_id: string
+          id: string
+          member_id: string
+          severity: Database["public"]["Enums"]["group_incident_severity"]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          description: string
+          group_id: string
+          id?: string
+          member_id: string
+          severity: Database["public"]["Enums"]["group_incident_severity"]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          group_id?: string
+          id?: string
+          member_id?: string
+          severity?: Database["public"]["Enums"]["group_incident_severity"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_member_incidents_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_member_incidents_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_member_incidents_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           group_id: string
@@ -826,6 +989,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           group_id: string
           id?: string
@@ -857,104 +1021,46 @@ export type Database = {
           },
         ]
       }
-      group_member_incidents: {
+      group_photos: {
         Row: {
+          created_at: string | null
+          file_size: number | null
+          group_id: string
           id: string
-          group_id: string
-          member_id: string
-          severity: Database["public"]["Enums"]["group_incident_severity"]
-          description: string
-          created_by: string
-          created_at: string
+          storage_key: string
+          storage_path: string
+          user_id: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string
+          created_at?: string | null
+          file_size?: number | null
           group_id: string
-          member_id: string
-          severity: Database["public"]["Enums"]["group_incident_severity"]
-          description: string
-          created_by: string
-          created_at?: string
+          id?: string
+          storage_key: string
+          storage_path: string
+          user_id: string
         }
         Update: {
-          id?: string
+          created_at?: string | null
+          file_size?: number | null
           group_id?: string
-          member_id?: string
-          severity?: Database["public"]["Enums"]["group_incident_severity"]
-          description?: string
-          created_by?: string
-          created_at?: string
+          id?: string
+          storage_key?: string
+          storage_path?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "group_member_incidents_group_id_fkey"
+            foreignKeyName: "group_photos_group_id_fkey"
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "groups"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "group_member_incidents_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_member_incidents_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      group_member_contributions: {
-        Row: {
-          id: string
-          group_id: string
-          member_id: string
-          size: Database["public"]["Enums"]["group_contribution_size"]
-          description: string
-          created_by: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          group_id: string
-          member_id: string
-          size: Database["public"]["Enums"]["group_contribution_size"]
-          description: string
-          created_by: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          group_id?: string
-          member_id?: string
-          size?: Database["public"]["Enums"]["group_contribution_size"]
-          description?: string
-          created_by?: string
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "group_member_contributions_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_member_contributions_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_member_contributions_created_by_fkey"
-            columns: ["created_by"]
+            foreignKeyName: "group_photos_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -978,6 +1084,7 @@ export type Database = {
           updated_at: string
           visibility: Database["public"]["Enums"]["group_visibility"]
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           category?: string | null
@@ -1039,6 +1146,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           contact?: string | null
           created_at?: string
@@ -1105,6 +1213,7 @@ export type Database = {
           type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -1154,6 +1263,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_in_at?: string | null
           coupon_id?: string | null
@@ -1236,6 +1346,7 @@ export type Database = {
           updated_at: string
           wallet_transaction_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1297,6 +1408,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           key: string
@@ -1330,6 +1442,7 @@ export type Database = {
           username: string | null
           wallet_balance: number
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -1368,41 +1481,6 @@ export type Database = {
         }
         Relationships: []
       }
-      push_tokens: {
-        Row: {
-          created_at: string
-          id: string
-          platform: string
-          token: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          platform: string
-          token: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          platform?: string
-          token?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "push_tokens_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -1412,6 +1490,7 @@ export type Database = {
           p256dh: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -1438,6 +1517,42 @@ export type Database = {
           },
         ]
       }
+      push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           created_at: string
@@ -1449,6 +1564,7 @@ export type Database = {
           target_id: string
           target_type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1483,6 +1599,7 @@ export type Database = {
           team_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -1541,6 +1658,7 @@ export type Database = {
           type: Database["public"]["Enums"]["wallet_transaction_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after: number
@@ -1596,6 +1714,7 @@ export type Database = {
           payload: Json | null
           source: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -1629,6 +1748,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           amount_cents: number
@@ -1665,6 +1785,10 @@ export type Database = {
     }
     Functions: {
       calc_waitlist_capacity: { Args: { p_capacity: number }; Returns: number }
+      call_site_cron: {
+        Args: { method?: string; path: string }
+        Returns: undefined
+      }
       is_group_member: {
         Args: { p_group_id: string; p_user_id: string }
         Returns: boolean
@@ -1673,10 +1797,21 @@ export type Database = {
         Args: { p_group_id: string; p_user_id: string }
         Returns: boolean
       }
-      process_waitlist_expiry: { Args: never; Returns: undefined }
+      process_event_payouts: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      process_waitlist_expiry: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       promote_waitlist_next: {
         Args: { p_event_id: string }
         Returns: undefined
+      }
+      purge_unconfirmed_users: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       refund_participation_payments: {
         Args: {
@@ -1764,9 +1899,9 @@ export type Database = {
         | "CONFIRMED"
         | "COMPLETED"
         | "CANCELLED"
-      group_visibility: "PUBLIC" | "PRIVATE"
-      group_incident_severity: "LEVE" | "MEDIA" | "GRAVE"
       group_contribution_size: "PEQUENA" | "MEDIA" | "GRANDE"
+      group_incident_severity: "LEVE" | "MEDIA" | "GRAVE"
+      group_visibility: "PUBLIC" | "PRIVATE"
       notification_type:
         | "EVENT_CONFIRMED"
         | "EVENT_CANCELLED"
@@ -1788,9 +1923,9 @@ export type Database = {
         | "GROUP_JOIN_APPROVED"
         | "GROUP_JOIN_REJECTED"
         | "GROUP_OWNERSHIP_TRANSFERRED"
-        | "GROUP_ROLE_CHANGED"
         | "EVENT_MESSAGE"
         | "WAITLIST_PROMOTED"
+        | "GROUP_ROLE_CHANGED"
         | "NEW_PARTICIPANT"
       participation_status: "CONFIRMED" | "PENDING" | "CANCELLED" | "WAITLISTED"
       payment_method: "PIX" | "CREDIT_CARD" | "WALLET"
@@ -1809,6 +1944,607 @@ export type Database = {
         | "PAYOUT"
         | "BONUS"
         | "ADJUSTMENT"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  storage: {
+    Tables: {
+      bucket_lifecycle_states: {
+        Row: {
+          bucket_id: string
+          claim_id: string | null
+          claim_until: string | null
+          continuation: Json | null
+          failure_count: number
+          generation: string | null
+          last_completed_at: string | null
+          last_error: Json | null
+          last_result: Json | null
+          last_started_at: string | null
+          last_success_at: string | null
+          next_run_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_id: string
+          claim_id?: string | null
+          claim_until?: string | null
+          continuation?: Json | null
+          failure_count?: number
+          generation?: string | null
+          last_completed_at?: string | null
+          last_error?: Json | null
+          last_result?: Json | null
+          last_started_at?: string | null
+          last_success_at?: string | null
+          next_run_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          bucket_id?: string
+          claim_id?: string | null
+          claim_until?: string | null
+          continuation?: Json | null
+          failure_count?: number
+          generation?: string | null
+          last_completed_at?: string | null
+          last_error?: Json | null
+          last_result?: Json | null
+          last_started_at?: string | null
+          last_success_at?: string | null
+          next_run_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bucket_lifecycle_states_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: true
+            referencedRelation: "buckets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buckets: {
+        Row: {
+          allowed_mime_types: string[] | null
+          avif_autodetection: boolean | null
+          created_at: string | null
+          file_size_limit: number | null
+          id: string
+          lifecycle_configuration: Json | null
+          lifecycle_configuration_generation: string | null
+          name: string
+          owner: string | null
+          owner_id: string | null
+          public: boolean | null
+          type: Database["storage"]["Enums"]["buckettype"]
+          updated_at: string | null
+          versioning_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_mime_types?: string[] | null
+          avif_autodetection?: boolean | null
+          created_at?: string | null
+          file_size_limit?: number | null
+          id: string
+          lifecycle_configuration?: Json | null
+          lifecycle_configuration_generation?: string | null
+          name: string
+          owner?: string | null
+          owner_id?: string | null
+          public?: boolean | null
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string | null
+          versioning_status?: string
+        }
+        Update: {
+          allowed_mime_types?: string[] | null
+          avif_autodetection?: boolean | null
+          created_at?: string | null
+          file_size_limit?: number | null
+          id?: string
+          lifecycle_configuration?: Json | null
+          lifecycle_configuration_generation?: string | null
+          name?: string
+          owner?: string | null
+          owner_id?: string | null
+          public?: boolean | null
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string | null
+          versioning_status?: string
+        }
+        Relationships: []
+      }
+      buckets_analytics: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          format: string
+          id: string
+          name: string
+          type: Database["storage"]["Enums"]["buckettype"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          format?: string
+          id?: string
+          name: string
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          format?: string
+          id?: string
+          name?: string
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      buckets_vectors: {
+        Row: {
+          created_at: string
+          id: string
+          type: Database["storage"]["Enums"]["buckettype"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      lifecycle_abandoned_artifacts: {
+        Row: {
+          attempted_at: string
+          bucket_id: string
+          key: string
+          name: string
+          version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string
+          bucket_id: string
+          key: string
+          name: string
+          version?: string | null
+        }
+        Update: {
+          attempted_at?: string
+          bucket_id?: string
+          key?: string
+          name?: string
+          version?: string | null
+        }
+        Relationships: []
+      }
+      migrations: {
+        Row: {
+          executed_at: string | null
+          hash: string
+          id: number
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          executed_at?: string | null
+          hash: string
+          id: number
+          name: string
+        }
+        Update: {
+          executed_at?: string | null
+          hash?: string
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      objects: {
+        Row: {
+          archived_at: string | null
+          bucket_id: string | null
+          created_at: string | null
+          id: string
+          is_delete_marker: boolean
+          is_versioned: boolean
+          last_accessed_at: string | null
+          metadata: Json | null
+          name: string | null
+          owner: string | null
+          owner_id: string | null
+          path_tokens: string[] | null
+          updated_at: string | null
+          user_metadata: Json | null
+          version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          bucket_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_delete_marker?: boolean
+          is_versioned?: boolean
+          last_accessed_at?: string | null
+          metadata?: Json | null
+          name?: string | null
+          owner?: string | null
+          owner_id?: string | null
+          path_tokens?: never
+          updated_at?: string | null
+          user_metadata?: Json | null
+          version?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          bucket_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_delete_marker?: boolean
+          is_versioned?: boolean
+          last_accessed_at?: string | null
+          metadata?: Json | null
+          name?: string | null
+          owner?: string | null
+          owner_id?: string | null
+          path_tokens?: never
+          updated_at?: string | null
+          user_metadata?: Json | null
+          version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "objects_bucketId_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "buckets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      s3_multipart_uploads: {
+        Row: {
+          bucket_id: string
+          created_at: string
+          id: string
+          in_progress_size: number
+          key: string
+          metadata: Json | null
+          owner_id: string | null
+          upload_signature: string
+          user_metadata: Json | null
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_id: string
+          created_at?: string
+          id: string
+          in_progress_size?: number
+          key: string
+          metadata?: Json | null
+          owner_id?: string | null
+          upload_signature: string
+          user_metadata?: Json | null
+          version: string
+        }
+        Update: {
+          bucket_id?: string
+          created_at?: string
+          id?: string
+          in_progress_size?: number
+          key?: string
+          metadata?: Json | null
+          owner_id?: string | null
+          upload_signature?: string
+          user_metadata?: Json | null
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "s3_multipart_uploads_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "buckets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      s3_multipart_uploads_parts: {
+        Row: {
+          bucket_id: string
+          created_at: string
+          etag: string
+          id: string
+          key: string
+          owner_id: string | null
+          part_number: number
+          size: number
+          upload_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_id: string
+          created_at?: string
+          etag: string
+          id?: string
+          key: string
+          owner_id?: string | null
+          part_number: number
+          size?: number
+          upload_id: string
+          version: string
+        }
+        Update: {
+          bucket_id?: string
+          created_at?: string
+          etag?: string
+          id?: string
+          key?: string
+          owner_id?: string | null
+          part_number?: number
+          size?: number
+          upload_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "s3_multipart_uploads_parts_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "s3_multipart_uploads_parts_upload_id_fkey"
+            columns: ["upload_id"]
+            isOneToOne: false
+            referencedRelation: "s3_multipart_uploads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vector_indexes: {
+        Row: {
+          bucket_id: string
+          created_at: string
+          data_type: string
+          dimension: number
+          distance_metric: string
+          id: string
+          metadata_configuration: Json | null
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_id: string
+          created_at?: string
+          data_type: string
+          dimension: number
+          distance_metric: string
+          id?: string
+          metadata_configuration?: Json | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          bucket_id?: string
+          created_at?: string
+          data_type?: string
+          dimension?: number
+          distance_metric?: string
+          id?: string
+          metadata_configuration?: Json | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vector_indexes_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "buckets_vectors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      allow_any_operation: {
+        Args: { expected_operations: string[] }
+        Returns: boolean
+      }
+      allow_only_operation: {
+        Args: { expected_operation: string }
+        Returns: boolean
+      }
+      can_insert_object: {
+        Args: { bucketid: string; metadata: Json; name: string; owner: string }
+        Returns: undefined
+      }
+      delete_lifecycle_objects: {
+        Args: { object_ids: string[] }
+        Returns: {
+          id: string
+          is_delete_marker: boolean
+          metadata: Json
+        }[]
+      }
+      extension: { Args: { name: string }; Returns: string }
+      filename: { Args: { name: string }; Returns: string }
+      foldername: { Args: { name: string }; Returns: string[] }
+      get_common_prefix: {
+        Args: { p_delimiter: string; p_key: string; p_prefix: string }
+        Returns: string
+      }
+      get_size_by_bucket: {
+        Args: { delete_markers?: string; noncurrent_versions?: string }
+        Returns: {
+          bucket_id: string
+          size: number
+        }[]
+      }
+      list_multipart_uploads_with_delimiter: {
+        Args: {
+          bucket_id: string
+          delimiter_param: string
+          max_keys?: number
+          next_key_token?: string
+          next_upload_token?: string
+          prefix_param: string
+          raw_prefix_param?: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          key: string
+        }[]
+      }
+      list_objects_with_delimiter: {
+        Args: {
+          _bucket_id: string
+          delete_markers?: string
+          delimiter_param: string
+          max_keys?: number
+          next_token?: string
+          next_token_archived_at?: string
+          next_token_version?: string
+          noncurrent_versions?: string
+          prefix_param: string
+          sort_order?: string
+          start_after?: string
+        }
+        Returns: {
+          archived_at: string
+          created_at: string
+          id: string
+          is_delete_marker: boolean
+          is_versioned: boolean
+          last_accessed_at: string
+          metadata: Json
+          name: string
+          updated_at: string
+          version: string
+        }[]
+      }
+      operation: { Args: Record<PropertyKey, never>; Returns: string }
+      reconcile_lifecycle_state: {
+        Args: { policy_changed: boolean; target_bucket_id: string }
+        Returns: undefined
+      }
+      search: {
+        Args: {
+          bucketname: string
+          delete_markers?: string
+          levels?: number
+          limits?: number
+          noncurrent_versions?: string
+          offsets?: number
+          prefix: string
+          search?: string
+          sortcolumn?: string
+          sortorder?: string
+        }
+        Returns: {
+          archived_at: string
+          created_at: string
+          id: string
+          is_delete_marker: boolean
+          is_versioned: boolean
+          last_accessed_at: string
+          metadata: Json
+          name: string
+          updated_at: string
+          version: string
+        }[]
+      }
+      search_by_timestamp: {
+        Args: {
+          delete_markers?: string
+          noncurrent_versions?: string
+          p_bucket_id: string
+          p_level: number
+          p_limit: number
+          p_prefix: string
+          p_sort_column: string
+          p_sort_column_after: string
+          p_sort_order: string
+          p_start_after: string
+          p_start_after_version?: string
+        }
+        Returns: {
+          archived_at: string
+          created_at: string
+          id: string
+          is_delete_marker: boolean
+          is_versioned: boolean
+          key: string
+          last_accessed_at: string
+          metadata: Json
+          name: string
+          updated_at: string
+          version: string
+        }[]
+      }
+      search_v2: {
+        Args: {
+          bucket_name: string
+          delete_markers?: string
+          levels?: number
+          limits?: number
+          noncurrent_versions?: string
+          prefix: string
+          sort_column?: string
+          sort_column_after?: string
+          sort_order?: string
+          start_after?: string
+          start_after_archived_at?: string
+          start_after_is_continuation?: boolean
+          start_after_version?: string
+        }
+        Returns: {
+          archived_at: string
+          created_at: string
+          id: string
+          is_delete_marker: boolean
+          is_versioned: boolean
+          key: string
+          last_accessed_at: string
+          metadata: Json
+          name: string
+          updated_at: string
+          version: string
+        }[]
+      }
+    }
+    Enums: {
+      buckettype: "STANDARD" | "ANALYTICS" | "VECTOR"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1934,6 +2670,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       event_status: [
@@ -1944,9 +2683,9 @@ export const Constants = {
         "COMPLETED",
         "CANCELLED",
       ],
-      group_visibility: ["PUBLIC", "PRIVATE"],
-      group_incident_severity: ["LEVE", "MEDIA", "GRAVE"],
       group_contribution_size: ["PEQUENA", "MEDIA", "GRANDE"],
+      group_incident_severity: ["LEVE", "MEDIA", "GRAVE"],
+      group_visibility: ["PUBLIC", "PRIVATE"],
       notification_type: [
         "EVENT_CONFIRMED",
         "EVENT_CANCELLED",
@@ -1968,9 +2707,9 @@ export const Constants = {
         "GROUP_JOIN_APPROVED",
         "GROUP_JOIN_REJECTED",
         "GROUP_OWNERSHIP_TRANSFERRED",
-        "GROUP_ROLE_CHANGED",
         "EVENT_MESSAGE",
         "WAITLIST_PROMOTED",
+        "GROUP_ROLE_CHANGED",
         "NEW_PARTICIPANT",
       ],
       participation_status: ["CONFIRMED", "PENDING", "CANCELLED", "WAITLISTED"],
@@ -1992,6 +2731,11 @@ export const Constants = {
         "BONUS",
         "ADJUSTMENT",
       ],
+    },
+  },
+  storage: {
+    Enums: {
+      buckettype: ["STANDARD", "ANALYTICS", "VECTOR"],
     },
   },
 } as const
